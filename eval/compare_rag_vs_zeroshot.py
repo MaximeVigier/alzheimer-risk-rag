@@ -11,6 +11,7 @@ Usage:
     python eval/compare_rag_vs_zeroshot.py --strategy fixed
     python eval/compare_rag_vs_zeroshot.py --strategy fixed --limit 5  # test rapide
 """
+
 from __future__ import annotations
 
 import argparse
@@ -43,6 +44,7 @@ def _get_correctness_metric():
     if _correctness_metric is None:
         from ragas.llms import llm_factory
         from ragas.metrics.collections import AnswerCorrectness
+
         client = openai.AsyncOpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
         judge_llm = llm_factory(JUDGE_MODEL, provider="openai", client=client, max_tokens=16384)
         # weights=[1.0, 0.0] : facticité pure jugée par LLM, pas de composante similarité
@@ -103,13 +105,15 @@ async def run(testset: list[dict], strategy: str) -> dict:
         if zs_score is not None:
             zs_scores.append(zs_score)
 
-        per_question.append({
-            "question": question,
-            "category": item["category"],
-            "rag_correctness": rag_score,
-            "zero_shot_correctness": zs_score,
-            "rag_refused": rag_result["refused"],
-        })
+        per_question.append(
+            {
+                "question": question,
+                "category": item["category"],
+                "rag_correctness": rag_score,
+                "zero_shot_correctness": zs_score,
+                "rag_refused": rag_result["refused"],
+            }
+        )
 
     def _avg(values):
         return round(sum(values) / len(values), 4) if values else None

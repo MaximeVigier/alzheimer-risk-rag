@@ -14,6 +14,7 @@ avant de l'utiliser comme gold standard définitif (voir eval/testset.jsonl apr�
 Usage:
     python eval/generate_testset.py --n-per-category 6 --out eval/testset_draft.jsonl
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,8 +28,12 @@ import ollama
 OLLAMA_MODEL = "qwen3:14b"
 
 RISK_CATEGORIES = [
-    "genetic", "diet_nutrition", "sleep", "physical_activity",
-    "cardiovascular_metabolic", "lifestyle_environment",
+    "genetic",
+    "diet_nutrition",
+    "sleep",
+    "physical_activity",
+    "cardiovascular_metabolic",
+    "lifestyle_environment",
 ]
 
 GEN_PROMPT_TEMPLATE = """Based ONLY on the following scientific abstract, generate ONE clear, \
@@ -57,8 +62,9 @@ def generate_testset(records: list[dict], n_per_category: int, model: str, seed:
     testset = []
 
     for category in RISK_CATEGORIES:
-        candidates = [r for r in records if category in r["risk_categories"]
-                      and 150 <= len(r["abstract"].split()) <= 350]  # abstracts ni trop courts ni trop longs
+        candidates = [
+            r for r in records if category in r["risk_categories"] and 150 <= len(r["abstract"].split()) <= 350
+        ]  # abstracts ni trop courts ni trop longs
         if not candidates:
             print(f"[warn] aucun candidat exploitable pour la catégorie '{category}'")
             continue
@@ -76,13 +82,15 @@ def generate_testset(records: list[dict], n_per_category: int, model: str, seed:
                 print(f"[warn] parsing échoué pour PMID {record['pmid']}, skip")
                 continue
             question, reference_answer = parsed
-            testset.append({
-                "question": question,
-                "reference_answer": reference_answer,
-                "source_pmid": record["pmid"],
-                "category": category,
-                "reviewed": False,  # à passer à true après relecture manuelle
-            })
+            testset.append(
+                {
+                    "question": question,
+                    "reference_answer": reference_answer,
+                    "source_pmid": record["pmid"],
+                    "category": category,
+                    "reviewed": False,  # à passer à true après relecture manuelle
+                }
+            )
             print(f"  [{category}] {question[:90]}")
 
     return testset
@@ -99,8 +107,7 @@ def main():
     with open(args.records, encoding="utf-8") as f:
         records = json.load(f)
 
-    print(f"[testset] génération à partir de {len(records)} documents, "
-          f"~{args.n_per_category} questions/catégorie...")
+    print(f"[testset] génération à partir de {len(records)} documents, ~{args.n_per_category} questions/catégorie...")
     testset = generate_testset(records, args.n_per_category, args.model)
 
     out_path = Path(args.out)

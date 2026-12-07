@@ -7,6 +7,7 @@ entre l'espace d'embedding et le tagging, sans supervision.
 Usage:
     python eval/make_umap.py --strategy fixed
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,8 +29,12 @@ EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
 # on garde la première catégorie détectée dans cet ordre de priorité — du plus spécifique
 # au plus générique — pour éviter que "genetic" domine tout par sur-représentation).
 CATEGORY_PRIORITY = [
-    "sleep", "physical_activity", "diet_nutrition",
-    "cardiovascular_metabolic", "lifestyle_environment", "genetic",
+    "sleep",
+    "physical_activity",
+    "diet_nutrition",
+    "cardiovascular_metabolic",
+    "lifestyle_environment",
+    "genetic",
 ]
 
 
@@ -58,29 +63,32 @@ def main():
     print(f"[umap] {len(chunks)} chunks (stratégie={args.strategy}), calcul des embeddings...")
 
     from sentence_transformers import SentenceTransformer
+
     model = SentenceTransformer(EMBED_MODEL_NAME)
     texts = [c["text"] for c in chunks]
     embeddings = model.encode(texts, normalize_embeddings=True, show_progress_bar=True, batch_size=128)
 
     print("[umap] réduction de dimension (384 -> 2)...")
     import umap
+
     reducer = umap.UMAP(n_neighbors=15, min_dist=0.1, metric="cosine", random_state=42)
     coords = reducer.fit_transform(embeddings)
 
     categories = [primary_category(c["risk_categories"]) for c in chunks]
     cat_order = [c for c in CATEGORY_PRIORITY if c in categories] + (["other"] if "other" in categories else [])
-    palette = dict(zip(cat_order, sns.color_palette("tab10", len(cat_order))))
+    palette = dict(zip(cat_order, sns.color_palette("tab10", len(cat_order)), strict=False))
 
     fig, ax = plt.subplots(figsize=(11, 9))
     for cat in cat_order:
         mask = np.array([c == cat for c in categories])
         pts = coords[mask]
-        ax.scatter(pts[:, 0], pts[:, 1], s=8, alpha=0.5, label=f"{cat} (n={int(mask.sum())})",
-                   color=palette[cat])
+        ax.scatter(pts[:, 0], pts[:, 1], s=8, alpha=0.5, label=f"{cat} (n={int(mask.sum())})", color=palette[cat])
 
-    ax.set_title(f"UMAP des embeddings du corpus ({len(chunks)} chunks, stratégie {args.strategy})\n"
-                 "Couleur = catégorie de facteur de risque taguée par mots-clés (non supervisée pour l'UMAP)",
-                 fontsize=13)
+    ax.set_title(
+        f"UMAP des embeddings du corpus ({len(chunks)} chunks, stratégie {args.strategy})\n"
+        "Couleur = catégorie de facteur de risque taguée par mots-clés (non supervisée pour l'UMAP)",
+        fontsize=13,
+    )
     ax.set_xlabel("UMAP 1")
     ax.set_ylabel("UMAP 2")
     ax.legend(loc="best", fontsize=9, markerscale=2)

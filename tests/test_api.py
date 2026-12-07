@@ -2,6 +2,7 @@
 Tests unitaires — API FastAPI. Mocke answer_question pour ne dépendre ni de ChromaDB ni
 d'Ollama : teste seulement le contrat HTTP (statuts, schéma de réponse, gestion d'erreurs).
 """
+
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -15,6 +16,7 @@ from fastapi.testclient import TestClient
 @pytest.fixture
 def client():
     import api as api_module
+
     api_module._retrievers.clear()
     return TestClient(api_module.app)
 
@@ -41,13 +43,13 @@ def test_ask_returns_answer_on_success(client):
     fake_result = {
         "answer": "APOE increases risk [PMID: 123].",
         "sources_cited": ["123"],
-        "sources_retrieved": [
-            {"pmid": "123", "title": "APOE study", "year": "2020", "url": "https://x"}
-        ],
+        "sources_retrieved": [{"pmid": "123", "title": "APOE study", "year": "2020", "url": "https://x"}],
         "refused": False,
     }
-    with patch("api.HybridRetriever") as mock_retriever_cls, \
-         patch("api.answer_question", return_value=fake_result) as mock_answer:
+    with (
+        patch("api.HybridRetriever") as mock_retriever_cls,
+        patch("api.answer_question", return_value=fake_result) as mock_answer,
+    ):
         mock_retriever_cls.return_value = MagicMock()
 
         response = client.post("/ask", json={"query": "does APOE increase risk?"})
@@ -69,8 +71,10 @@ def test_ask_returns_503_when_retriever_fails_to_load(client):
 
 
 def test_ask_returns_502_when_generation_fails(client):
-    with patch("api.HybridRetriever") as mock_retriever_cls, \
-         patch("api.answer_question", side_effect=RuntimeError("ollama down")):
+    with (
+        patch("api.HybridRetriever") as mock_retriever_cls,
+        patch("api.answer_question", side_effect=RuntimeError("ollama down")),
+    ):
         mock_retriever_cls.return_value = MagicMock()
 
         response = client.post("/ask", json={"query": "does APOE increase risk?"})

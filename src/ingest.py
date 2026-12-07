@@ -9,6 +9,7 @@ Sans clé API NCBI : limite à 3 req/s (le script respecte ce quota).
 Avec une clé API (variable d'env NCBI_API_KEY, gratuite sur https://www.ncbi.nlm.nih.gov/account/settings/) :
 limite à 10 req/s, ingestion ~3x plus rapide.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -23,6 +24,7 @@ from tqdm import tqdm
 
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:
     pass
@@ -35,14 +37,14 @@ EFETCH_URL = f"{EUTILS_BASE}/efetch.fcgi"
 # tiab = title/abstract, MeSH = vocabulaire contrôlé PubMed.
 DEFAULT_QUERY = (
     '("Alzheimer Disease"[MeSH Terms] OR "alzheimer\'s disease"[tiab]) '
-    'AND ('
+    "AND ("
     '"risk factor"[tiab] OR "risk factors"[tiab] OR APOE[tiab] OR genetic[tiab] '
     'OR diet[tiab] OR nutrition[tiab] OR sleep[tiab] OR exercise[tiab] OR "physical activity"[tiab] '
-    'OR cardiovascular[tiab] OR diabetes[tiab] OR cholesterol[tiab] OR lipid[tiab] '
-    'OR obesity[tiab] OR hypertension[tiab] OR lifestyle[tiab] OR environmental[tiab] OR smoking[tiab]'
-    ') '
+    "OR cardiovascular[tiab] OR diabetes[tiab] OR cholesterol[tiab] OR lipid[tiab] "
+    "OR obesity[tiab] OR hypertension[tiab] OR lifestyle[tiab] OR environmental[tiab] OR smoking[tiab]"
+    ") "
     'AND ("2015"[PDAT] : "2026"[PDAT]) '
-    'AND (english[Language]) '
+    "AND (english[Language]) "
     'AND (Review[ptyp] OR "Journal Article"[ptyp])'
 )
 
@@ -52,16 +54,23 @@ RISK_CATEGORIES = {
     "diet_nutrition": ["diet", "nutrition", "nutrient", "vitamin", "omega", "dha", "lipid", "fatty acid"],
     "sleep": ["sleep", "insomnia", "circadian"],
     "physical_activity": ["exercise", "physical activity", "sedentary", "fitness"],
-    "cardiovascular_metabolic": ["cardiovascular", "diabetes", "cholesterol", "hypertension", "obesity",
-                                 "metabolic", "blood pressure", "stroke"],
+    "cardiovascular_metabolic": [
+        "cardiovascular",
+        "diabetes",
+        "cholesterol",
+        "hypertension",
+        "obesity",
+        "metabolic",
+        "blood pressure",
+        "stroke",
+    ],
     "lifestyle_environment": ["smoking", "alcohol", "environmental", "pollution", "education", "social"],
 }
 
 
 def tag_categories(text: str) -> list[str]:
     text_lower = text.lower()
-    tags = [cat for cat, keywords in RISK_CATEGORIES.items()
-            if any(kw in text_lower for kw in keywords)]
+    tags = [cat for cat, keywords in RISK_CATEGORIES.items() if any(kw in text_lower for kw in keywords)]
     return tags or ["other"]
 
 
@@ -110,8 +119,7 @@ def parse_efetch_xml(xml_bytes: bytes) -> list[dict]:
         abstract_parts = article.findall(".//Abstract/AbstractText")
         if abstract_parts:
             abstract = " ".join(
-                (f"{p.get('Label')}: " if p.get("Label") else "") + "".join(p.itertext())
-                for p in abstract_parts
+                (f"{p.get('Label')}: " if p.get("Label") else "") + "".join(p.itertext()) for p in abstract_parts
             ).strip()
         else:
             abstract = ""
@@ -137,31 +145,30 @@ def parse_efetch_xml(xml_bytes: bytes) -> list[dict]:
                     name = f"{fore.text} {name}"
                 authors.append(name)
 
-        mesh_terms = [
-            m.text for m in article.findall(".//MeshHeadingList/MeshHeading/DescriptorName")
-            if m.text
-        ]
+        mesh_terms = [m.text for m in article.findall(".//MeshHeadingList/MeshHeading/DescriptorName") if m.text]
 
         full_text_for_tagging = f"{title} {abstract} {' '.join(mesh_terms)}"
 
-        records.append({
-            "pmid": pmid,
-            "title": title,
-            "abstract": abstract,
-            "year": year,
-            "journal": journal,
-            "authors": authors,
-            "mesh_terms": mesh_terms,
-            "risk_categories": tag_categories(full_text_for_tagging),
-            "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-        })
+        records.append(
+            {
+                "pmid": pmid,
+                "title": title,
+                "abstract": abstract,
+                "year": year,
+                "journal": journal,
+                "authors": authors,
+                "mesh_terms": mesh_terms,
+                "risk_categories": tag_categories(full_text_for_tagging),
+                "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+            }
+        )
     return records
 
 
 def efetch_records(pmids: list[str], api_key: str | None, batch_size: int = 200) -> list[dict]:
     """Récupère titre/abstract/métadonnées pour une liste de PMIDs, par lots."""
     records = []
-    batches = [pmids[i:i + batch_size] for i in range(0, len(pmids), batch_size)]
+    batches = [pmids[i : i + batch_size] for i in range(0, len(pmids), batch_size)]
     for batch in tqdm(batches, desc="efetch (abstracts)"):
         params = {
             "db": "pubmed",
@@ -187,8 +194,10 @@ def main():
 
     api_key = os.getenv("NCBI_API_KEY")
     if not api_key:
-        print("[info] Pas de NCBI_API_KEY définie — limite à 3 req/s. "
-              "Clé gratuite : https://www.ncbi.nlm.nih.gov/account/settings/")
+        print(
+            "[info] Pas de NCBI_API_KEY définie — limite à 3 req/s. "
+            "Clé gratuite : https://www.ncbi.nlm.nih.gov/account/settings/"
+        )
 
     print(f"[1/2] Recherche des PMIDs (cible: {args.max_records})...")
     pmids = esearch_pmids(args.query, args.max_records, api_key)
@@ -207,6 +216,7 @@ def main():
 
     # Petit résumé par catégorie, utile pour vérifier que le corpus est équilibré
     from collections import Counter
+
     cat_counts = Counter(cat for r in records for cat in r["risk_categories"])
     print("\nRépartition par catégorie de facteur de risque :")
     for cat, count in cat_counts.most_common():

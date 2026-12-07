@@ -8,8 +8,10 @@ Deux stratégies comparées (voir eval/ pour les résultats chiffrés) :
 
 Usage:
     python src/chunking.py --strategy fixed --in data/raw/pubmed_alzheimer.json --out data/processed/chunks_fixed.json
-    python src/chunking.py --strategy semantic --in data/raw/pubmed_alzheimer.json --out data/processed/chunks_semantic.json
+    python src/chunking.py --strategy semantic --in data/raw/pubmed_alzheimer.json \
+        --out data/processed/chunks_semantic.json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -45,6 +47,7 @@ def split_sentences(text: str) -> list[str]:
 # Stratégie A : taille fixe avec overlap
 # ---------------------------------------------------------------------------
 
+
 def chunk_fixed(text: str, chunk_size_tokens: int = 500, overlap_tokens: int = 50) -> list[str]:
     words = text.split()
     chunk_size_words = round(chunk_size_tokens * WORDS_PER_TOKEN)
@@ -74,6 +77,7 @@ def _get_embed_model():
     global _embed_model
     if _embed_model is None:
         from sentence_transformers import SentenceTransformer
+
         _embed_model = SentenceTransformer(EMBED_MODEL_NAME)
     return _embed_model
 
@@ -115,6 +119,7 @@ def chunk_semantic(text: str, max_tokens: int = 500, similarity_threshold: float
 # Pipeline commun
 # ---------------------------------------------------------------------------
 
+
 def build_chunks(records: list[dict], strategy: str) -> list[dict]:
     chunk_fn = chunk_fixed if strategy == "fixed" else chunk_semantic
     all_chunks = []
@@ -122,18 +127,20 @@ def build_chunks(records: list[dict], strategy: str) -> list[dict]:
         text = f"{record['title']}. {record['abstract']}"
         pieces = chunk_fn(text)
         for idx, piece in enumerate(pieces):
-            all_chunks.append({
-                "chunk_id": f"{record['pmid']}_{idx}",
-                "pmid": record["pmid"],
-                "chunk_index": idx,
-                "n_chunks_in_doc": len(pieces),
-                "text": piece,
-                "title": record["title"],
-                "year": record["year"],
-                "journal": record["journal"],
-                "risk_categories": record["risk_categories"],
-                "url": record["url"],
-            })
+            all_chunks.append(
+                {
+                    "chunk_id": f"{record['pmid']}_{idx}",
+                    "pmid": record["pmid"],
+                    "chunk_index": idx,
+                    "n_chunks_in_doc": len(pieces),
+                    "text": piece,
+                    "title": record["title"],
+                    "year": record["year"],
+                    "journal": record["journal"],
+                    "risk_categories": record["risk_categories"],
+                    "url": record["url"],
+                }
+            )
     return all_chunks
 
 
@@ -161,8 +168,10 @@ def main():
     avg_chunks_per_doc = len(chunks) / len(records)
     print(f"  -> {len(chunks)} chunks écrits dans {output_path}")
     print(f"  -> moyenne {avg_chunks_per_doc:.2f} chunks/document")
-    print(f"  -> taille chunk (tokens approx) : min={min(n_tokens)} "
-          f"moy={sum(n_tokens)/len(n_tokens):.0f} max={max(n_tokens)}")
+    print(
+        f"  -> taille chunk (tokens approx) : min={min(n_tokens)} "
+        f"moy={sum(n_tokens) / len(n_tokens):.0f} max={max(n_tokens)}"
+    )
 
 
 if __name__ == "__main__":

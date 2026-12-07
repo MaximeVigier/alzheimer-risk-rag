@@ -7,6 +7,7 @@ Usage:
 Lit eval/results/eval_fixed_full.json et eval/results/eval_semantic_full.json (si présent),
 écrit les figures dans eval/results/figures/.
 """
+
 from __future__ import annotations
 
 import json
@@ -49,16 +50,16 @@ def fig_recall_by_mode(results: dict, strategy_label: str, out_name: str):
         values = [results["recall_at_k"][mode][f"recall@{k}"] for k in K_VALUES]
         positions = [xi + (i - 1.5) * width for xi in x]
         bars = ax.bar(positions, values, width, label=MODE_LABELS[mode])
-        for bar, v in zip(bars, values):
-            ax.text(bar.get_x() + bar.get_width() / 2, v + 0.01, f"{v:.2f}",
-                    ha="center", va="bottom", fontsize=9)
+        for bar, v in zip(bars, values, strict=False):
+            ax.text(bar.get_x() + bar.get_width() / 2, v + 0.01, f"{v:.2f}", ha="center", va="bottom", fontsize=9)
 
     ax.set_xticks(list(x))
     ax.set_xticklabels([f"k={k}" for k in K_VALUES])
     ax.set_ylabel("Recall@k")
     ax.set_ylim(0, 1.05)
-    ax.set_title(f"Recall@k par mode de retrieval — {strategy_label}\n"
-                 f"({results['n_questions']} questions du jeu de test)")
+    ax.set_title(
+        f"Recall@k par mode de retrieval — {strategy_label}\n({results['n_questions']} questions du jeu de test)"
+    )
     ax.legend(loc="lower right", fontsize=10)
     fig.tight_layout()
     fig.savefig(FIG_DIR / out_name, dpi=150)
@@ -76,9 +77,8 @@ def fig_chunking_comparison(fixed: dict, semantic: dict):
         values = [data["recall_at_k"]["hybrid_rerank"][f"recall@{k}"] for k in K_VALUES]
         positions = [xi + (i - 0.5) * width for xi in x]
         bars = ax.bar(positions, values, width, label=label)
-        for bar, v in zip(bars, values):
-            ax.text(bar.get_x() + bar.get_width() / 2, v + 0.01, f"{v:.2f}",
-                    ha="center", va="bottom", fontsize=9)
+        for bar, v in zip(bars, values, strict=False):
+            ax.text(bar.get_x() + bar.get_width() / 2, v + 0.01, f"{v:.2f}", ha="center", va="bottom", fontsize=9)
 
     ax.set_xticks(list(x))
     ax.set_xticklabels([f"k={k}" for k in K_VALUES])
@@ -100,13 +100,15 @@ def fig_chunking_faithfulness_comparison(fixed: dict, semantic: dict):
     labels = ["Chunking taille fixe\n(~287 tokens/chunk)", "Chunking sémantique\n(~48 tokens/chunk, sur-fragmenté)"]
     values = [fixed["faithfulness"]["faithfulness_mean"], semantic["faithfulness"]["faithfulness_mean"]]
     bars = ax.bar(labels, values, color=["#4C72B0", "#DD8452"])
-    for bar, v in zip(bars, values):
+    for bar, v in zip(bars, values, strict=False):
         ax.text(bar.get_x() + bar.get_width() / 2, v + 0.02, f"{v:.3f}", ha="center", fontsize=12)
 
     ax.set_ylim(0, 1.05)
     ax.set_ylabel("Faithfulness (RAGAS)")
-    ax.set_title("Faithfulness par stratégie de chunking\n"
-                 "Le recall est comparable, mais un contexte trop fragmenté\nnuit à la fidélité de la réponse générée")
+    ax.set_title(
+        "Faithfulness par stratégie de chunking\n"
+        "Le recall est comparable, mais un contexte trop fragmenté\nnuit à la fidélité de la réponse générée"
+    )
     fig.tight_layout()
     fig.savefig(FIG_DIR / "chunking_faithfulness_comparison.png", dpi=150)
     plt.close(fig)
@@ -125,7 +127,7 @@ def fig_faithfulness_by_category(results: dict, strategy_label: str, out_name: s
 
     fig, ax = plt.subplots(figsize=(10, 6))
     bars = ax.barh(categories, values, color=sns.color_palette("viridis", len(categories)))
-    for bar, v in zip(bars, values):
+    for bar, v in zip(bars, values, strict=False):
         ax.text(v + 0.01, bar.get_y() + bar.get_height() / 2, f"{v:.2f}", va="center", fontsize=9)
 
     overall = results["faithfulness"]["faithfulness_mean"]
@@ -151,15 +153,16 @@ def fig_edge_case_comparison(results: dict, strategy_label: str, out_name: str):
 
     labels = {"normal": "Questions normales", "edge_case": "Cas limites (hors-sujet)"}
     fig, ax = plt.subplots(figsize=(7, 5))
-    bars = ax.bar([labels[k] for k in data], list(data.values()),
-                  color=["#4C72B0", "#DD8452"])
-    for bar, v in zip(bars, data.values()):
+    bars = ax.bar([labels[k] for k in data], list(data.values()), color=["#4C72B0", "#DD8452"])
+    for bar, v in zip(bars, data.values(), strict=False):
         ax.text(bar.get_x() + bar.get_width() / 2, v + 0.02, f"{v:.2f}", ha="center", fontsize=11)
 
     ax.set_ylim(0, 1.05)
     ax.set_ylabel("Faithfulness")
-    ax.set_title(f"Robustesse sur les cas limites — {strategy_label}\n"
-                 "(questions dont le contexte source ne répond que partiellement)")
+    ax.set_title(
+        f"Robustesse sur les cas limites — {strategy_label}\n"
+        "(questions dont le contexte source ne répond que partiellement)"
+    )
     fig.tight_layout()
     fig.savefig(FIG_DIR / out_name, dpi=150)
     plt.close(fig)

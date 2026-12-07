@@ -6,6 +6,7 @@ Usage:
     python src/chat.py --strategy fixed
     (puis tape tes questions, "quit" ou Ctrl+C pour sortir)
 """
+
 from __future__ import annotations
 
 import argparse

@@ -1,0 +1,66 @@
+[project]
+name = "alzheimer-risk-rag"
+version = "2.0.0"
+description = "RAG sourcé (citations PMID) sur la littérature PubMed des facteurs de risque d'Alzheimer, avec évaluation quantitative."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Maxime Vigier" }]
+# Dépendances runtime de l'API uniquement (celles embarquées dans l'image Docker).
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.9",
+    "chromadb>=1.0",
+    "rank-bm25>=0.2.2",
+    "sentence-transformers>=5.0",
+    "torch>=2.4",
+    "ollama>=0.4",
+    "tqdm>=4.66",
+]
+
+[dependency-groups]
+# Pipeline de données + évaluation (ingestion PubMed, RAGAS, figures, UMAP).
+eval = [
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "umap-learn>=0.5",
+    "ragas==0.4.3",
+    "datasets",
+    "openai>=1.50",
+    "langchain-core==0.3.86",
+    "langchain-openai==0.2.14",
+    "langchain-community==0.3.27",
+    "langchain==0.3.27",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-mock>=3.14",
+    "httpx>=0.27",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+package = false
+
+# torch en version CPU (pas de wheels CUDA de plusieurs Go en CI ni dans l'image Docker).
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "eval"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

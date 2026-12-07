@@ -10,6 +10,7 @@ Endpoints:
     GET  /health        -> statut du service + stratégies chargées
     POST /ask            -> {"query": "...", "strategy": "fixed"} -> réponse sourcée
 """
+
 from __future__ import annotations
 
 import logging
@@ -33,7 +34,7 @@ logger = logging.getLogger("rag_api")
 app = FastAPI(
     title="Alzheimer Risk Factors RAG API",
     description="Question-réponse sourcée sur la littérature scientifique des facteurs de "
-                "risque de la maladie d'Alzheimer (corpus PubMed, RAG 100% local).",
+    "risque de la maladie d'Alzheimer (corpus PubMed, RAG 100% local).",
     version="1.0.0",
 )
 
@@ -94,23 +95,24 @@ def ask(request: AskRequest) -> AskResponse:
         retriever = _get_retriever(request.strategy)
     except Exception as exc:  # index absent, chemin invalide, etc.
         logger.exception("Echec de chargement du retriever (strategy=%s)", request.strategy)
-        raise HTTPException(status_code=503, detail=f"Index indisponible pour la stratégie "
-                                                      f"'{request.strategy}': {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"Index indisponible pour la stratégie '{request.strategy}': {exc}"
+        ) from exc
 
     try:
-        result = answer_question(request.query, strategy=request.strategy, retriever=retriever,
-                                  model=request.model)
+        result = answer_question(request.query, strategy=request.strategy, retriever=retriever, model=request.model)
     except Exception as exc:  # Ollama down, modèle absent, etc.
         logger.exception("Echec de génération")
-        raise HTTPException(status_code=502, detail=f"Echec de la génération (Ollama disponible ? "
-                                                      f"modèle '{request.model}' installé ?) : {exc}") from exc
+        raise HTTPException(
+            status_code=502,
+            detail=f"Echec de la génération (Ollama disponible ? modèle '{request.model}' installé ?) : {exc}",
+        ) from exc
 
     return AskResponse(
         answer=result["answer"],
         sources_cited=result["sources_cited"],
         sources=[
-            Source(pmid=s["pmid"], title=s["title"], year=s.get("year"), url=s["url"],
-                   chunk_id=s.get("chunk_id"))
+            Source(pmid=s["pmid"], title=s["title"], year=s.get("year"), url=s["url"], chunk_id=s.get("chunk_id"))
             for s in result["sources_retrieved"]
         ],
         refused=result["refused"],

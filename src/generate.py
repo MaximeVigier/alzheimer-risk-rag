@@ -17,6 +17,7 @@ Usage (import) :
 Usage (CLI) :
     python src/generate.py --query "..." --strategy fixed
 """
+
 from __future__ import annotations
 
 import argparse
@@ -60,8 +61,9 @@ def _extract_cited_pmids(answer: str) -> list[str]:
     return sorted(set(re.findall(r"PMID:\s*(\d+)", answer)))
 
 
-def answer_question(query: str, strategy: str = "fixed", retriever: HybridRetriever | None = None,
-                     model: str = OLLAMA_MODEL) -> dict:
+def answer_question(
+    query: str, strategy: str = "fixed", retriever: HybridRetriever | None = None, model: str = OLLAMA_MODEL
+) -> dict:
     """Retourne un dict : answer, sources_cited (PMIDs extraits de la réponse),
     sources_retrieved (tous les chunks utilisés comme contexte), refused (bool)."""
     if retriever is None:
@@ -72,8 +74,8 @@ def answer_question(query: str, strategy: str = "fixed", retriever: HybridRetrie
     if not candidates or candidates[0]["score"] is None or candidates[0]["score"] < MIN_RRF_SCORE:
         return {
             "answer": "The retrieval system did not find sufficiently relevant sources in the corpus "
-                      "to answer this question reliably. This question may be outside the scope of the "
-                      "indexed literature (Alzheimer's disease risk factors).",
+            "to answer this question reliably. This question may be outside the scope of the "
+            "indexed literature (Alzheimer's disease risk factors).",
             "sources_cited": [],
             "sources_retrieved": [],
             "refused": True,
@@ -98,8 +100,14 @@ def answer_question(query: str, strategy: str = "fixed", retriever: HybridRetrie
         "answer": answer,
         "sources_cited": _extract_cited_pmids(answer),
         "sources_retrieved": [
-            {"chunk_id": c["chunk_id"], "pmid": c["pmid"], "title": c["title"], "year": c["year"],
-             "url": c["url"], "text": c["text"]}
+            {
+                "chunk_id": c["chunk_id"],
+                "pmid": c["pmid"],
+                "title": c["title"],
+                "year": c["year"],
+                "url": c["url"],
+                "text": c["text"],
+            }
             for c in top_chunks
         ],
         "refused": False,

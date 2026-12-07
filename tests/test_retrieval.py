@@ -2,6 +2,7 @@
 Tests unitaires — retrieval (fusion RRF), avec un HybridRetriever minimal sans I/O
 (pas de ChromaDB ni de modèle d'embedding réel, seulement la logique de fusion testée).
 """
+
 import sys
 from pathlib import Path
 

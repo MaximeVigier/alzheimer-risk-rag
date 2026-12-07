@@ -8,6 +8,7 @@ directement par web/app.js pour afficher un nuage de points interactif navigable
 Usage:
     python eval/make_umap_3d.py --strategy fixed
 """
+
 from __future__ import annotations
 
 import argparse
@@ -20,8 +21,12 @@ EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
 
 # Même logique de catégorie primaire que make_umap.py (une couleur par chunk).
 CATEGORY_PRIORITY = [
-    "sleep", "physical_activity", "diet_nutrition",
-    "cardiovascular_metabolic", "lifestyle_environment", "genetic",
+    "sleep",
+    "physical_activity",
+    "diet_nutrition",
+    "cardiovascular_metabolic",
+    "lifestyle_environment",
+    "genetic",
 ]
 
 
@@ -45,27 +50,31 @@ def main():
     print(f"[umap3d] {len(chunks)} chunks (stratégie={args.strategy}), calcul des embeddings...")
 
     from sentence_transformers import SentenceTransformer
+
     model = SentenceTransformer(EMBED_MODEL_NAME)
     texts = [c["text"] for c in chunks]
     embeddings = model.encode(texts, normalize_embeddings=True, show_progress_bar=True, batch_size=128)
 
     print("[umap3d] réduction de dimension (384 -> 3)...")
     import umap
+
     reducer = umap.UMAP(n_neighbors=15, min_dist=0.1, n_components=3, metric="cosine", random_state=42)
     coords = reducer.fit_transform(embeddings)
 
     points = []
-    for chunk, xyz in zip(chunks, coords):
-        points.append({
-            "chunk_id": chunk["chunk_id"],
-            "pmid": chunk["pmid"],
-            "title": chunk["title"],
-            "year": chunk["year"],
-            "category": primary_category(chunk["risk_categories"]),
-            "x": round(float(xyz[0]), 4),
-            "y": round(float(xyz[1]), 4),
-            "z": round(float(xyz[2]), 4),
-        })
+    for chunk, xyz in zip(chunks, coords, strict=False):
+        points.append(
+            {
+                "chunk_id": chunk["chunk_id"],
+                "pmid": chunk["pmid"],
+                "title": chunk["title"],
+                "year": chunk["year"],
+                "category": primary_category(chunk["risk_categories"]),
+                "x": round(float(xyz[0]), 4),
+                "y": round(float(xyz[1]), 4),
+                "z": round(float(xyz[2]), 4),
+            }
+        )
 
     out_path = Path(args.out) if args.out else WEB_DATA_DIR / f"umap3d_{args.strategy}.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)

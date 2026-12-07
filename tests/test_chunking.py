@@ -1,6 +1,7 @@
 """
 Tests unitaires — chunking pur (pas de dépendance modèle/réseau), rapide en CI.
 """
+
 import sys
 from pathlib import Path
 
@@ -56,15 +57,17 @@ def test_chunk_fixed_splits_long_text_with_overlap():
 
 
 def test_build_chunks_preserves_metadata():
-    records = [{
-        "pmid": "12345",
-        "title": "APOE and Alzheimer risk",
-        "abstract": "Short abstract text about genetic risk factors.",
-        "year": "2024",
-        "journal": "Test Journal",
-        "risk_categories": ["genetic"],
-        "url": "https://pubmed.ncbi.nlm.nih.gov/12345",
-    }]
+    records = [
+        {
+            "pmid": "12345",
+            "title": "APOE and Alzheimer risk",
+            "abstract": "Short abstract text about genetic risk factors.",
+            "year": "2024",
+            "journal": "Test Journal",
+            "risk_categories": ["genetic"],
+            "url": "https://pubmed.ncbi.nlm.nih.gov/12345",
+        }
+    ]
     chunks = build_chunks(records, strategy="fixed")
     assert len(chunks) == 1
     chunk = chunks[0]
@@ -76,10 +79,24 @@ def test_build_chunks_preserves_metadata():
 
 def test_build_chunks_multiple_records_unique_ids():
     records = [
-        {"pmid": "1", "title": "T1", "abstract": "abstract one", "year": "2020",
-         "journal": "J", "risk_categories": [], "url": "u1"},
-        {"pmid": "2", "title": "T2", "abstract": "abstract two", "year": "2021",
-         "journal": "J", "risk_categories": [], "url": "u2"},
+        {
+            "pmid": "1",
+            "title": "T1",
+            "abstract": "abstract one",
+            "year": "2020",
+            "journal": "J",
+            "risk_categories": [],
+            "url": "u1",
+        },
+        {
+            "pmid": "2",
+            "title": "T2",
+            "abstract": "abstract two",
+            "year": "2021",
+            "journal": "J",
+            "risk_categories": [],
+            "url": "u2",
+        },
     ]
     chunks = build_chunks(records, strategy="fixed")
     ids = [c["chunk_id"] for c in chunks]
