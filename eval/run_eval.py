@@ -21,7 +21,6 @@ import sys
 import time
 from pathlib import Path
 
-import openai
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
@@ -41,6 +40,7 @@ _faithfulness_metric = None
 def _get_faithfulness_metric():
     global _faithfulness_metric
     if _faithfulness_metric is None:
+        import openai
         from ragas.llms import llm_factory
         from ragas.metrics.collections import Faithfulness
 

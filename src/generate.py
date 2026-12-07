@@ -94,7 +94,9 @@ def answer_question(
         ],
         options={"temperature": 0.1},
     )
-    answer = response["message"]["content"]
+    # Certains modèles « thinking » renvoient leur raisonnement entre balises <think> dans le
+    # contenu : on ne garde que la réponse finale (c'est elle qui est citée et évaluée).
+    answer = re.sub(r"<think>.*?</think>", "", response["message"]["content"], flags=re.DOTALL).strip()
 
     return {
         "answer": answer,
